@@ -17,7 +17,7 @@ mất vài phút.
 |---|---|---|
 | Docker Desktop | Đang chạy | Engine phải là Linux container (mặc định trên Mac/Windows) |
 | RAM cho Docker | ≥ 4 GB | Jenkins + agent + build Node |
-| Cổng 8080 | Trống | Đổi được qua `infra/jenkins/.env` |
+| Cổng 8080 | Trống | Đổi được qua `.env` |
 | GitHub token | Có PAT đọc repo | Dùng cho Multibranch scan (bước 4.1) |
 | Repo đã push | Có `Jenkinsfile` ở root | Jenkins lấy code từ GitHub, không đọc máy local |
 
@@ -37,7 +37,7 @@ Jenkins **luôn** lấy code từ GitHub. File `Jenkinsfile` nằm trong máy lo
 Jenkins không thấy, scan sẽ báo `Jenkinsfile not found`.
 
 ```bash
-git add Jenkinsfile infra/jenkins docs/jenkins
+git add Jenkinsfile docker-compose.yml agent.Dockerfile docs/jenkins
 git commit -m "ci: add Jenkins pipeline and environment"
 git push
 ```
@@ -56,8 +56,8 @@ git log -1 --format='%H %s'
 ### 1.1 Khởi động
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml up -d
-docker compose -f infra/jenkins/compose.yaml ps
+docker compose up -d
+docker compose ps
 ```
 
 Lần đầu sẽ tải image `jenkins/jenkins:2.580.1-jdk21` (~250 MB, mất vài phút).
@@ -67,9 +67,8 @@ Mở trình duyệt: <http://localhost:8080>
 
 > **Đổi cổng (nếu 8080 bị chiếm):**
 > ```bash
-> cp infra/jenkins/.env.example infra/jenkins/.env   # chỉ lần đầu
-> # sửa JENKINS_PORT=8081 trong file .env
-> docker compose -f infra/jenkins/compose.yaml up -d
+> nano .env   # sửa JENKINS_PORT=8081
+> docker compose up -d
 > ```
 > Nhớ dùng đúng cổng đó ở mọi bước sau.
 
@@ -78,7 +77,7 @@ Mở trình duyệt: <http://localhost:8080>
 Nếu trang hiện **Unlock Jenkins**, lấy mật khẩu khởi tạo:
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml exec controller cat /var/jenkins_home/secrets/initialAdminPassword
+docker compose exec controller cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
 Dán vào ô *Unlock Jenkins*, bấm **Continue**, rồi:
@@ -157,8 +156,8 @@ như kịch bản demo.
 ### 1.5 Dừng / mở lại controller
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml stop
-docker compose -f infra/jenkins/compose.yaml up -d
+docker compose stop
+docker compose up -d
 ```
 
 `stop`/`up` giữ nguyên volume `jenkins-home` (tài khoản, job, plugin).
@@ -229,31 +228,27 @@ Bấm **Save** ở cuối trang (hoặc **Save & Continue** nếu muốn quay l�
    `0-9` và `a-f`, không có dấu gạch, không có khoảng trắng. Ví dụ:
 
    ```text
-   -secret d6c2f922ac94b776def5eec21f4227e682487324114e5b5f9279703c1be3f556
+   -secret <MA_SECRET_64_KY_TU_CUA_BAN>
                 └────────────── đây là secret, copy riêng đoạn này ──────────────┘
    ```
 
 4. Copy đúng đoạn 64 ký tự đó (bấm nút **copy** ở góc trên của ô code cũng được).
 
 > ⚠️ **Đừng chạy 2 dòng lệnh trong ô code đó.** Lệnh đó chạy agent trên máy
-> bạn, còn ta dùng **container Docker** (`infra/jenkins/compose.agent.yaml`).
+> bạn, còn ta dùng **container Docker** (`docker-compose.yml`).
 > Compose tự truyền secret qua biến môi trường `JENKINS_SECRET`.
 
 ### 2.2 Lưu secret vào file `.env`
 
-File `.env` phải nằm đúng chỗ `infra/jenkins/.env` — Compose chỉ nạp `.env` từ
-thư mục project, mà thư mục project = thư mục chứa file compose đầu tiên
-(`infra/jenkins/`).
+File `.env` nằm ở **root repo** (cùng thư mục với `docker-compose.yml`) — Compose
+tự nạp `.env` từ thư mục project, mà thư mục project chính là root repo.
 
 **Cách 1 — dùng nano (khuyến nghị, không lỡ tay):**
 
 ```bash
 cd /Users/cuong/Documents/Code/eshop-sut
 
-# Chỉ copy mẫu khi file chưa tồn tại (không ghi đè .env đang có)
-[ -f infra/jenkins/.env ] || cp infra/jenkins/.env.example infra/jenkins/.env
-
-nano infra/jenkins/.env
+nano .env
 ```
 
 Trong nano: xoá hết nội dung cũ, gõ đúng 2 dòng (thay `<mã-secret>` bằng
@@ -261,7 +256,7 @@ Trong nano: xoá hết nội dung cũ, gõ đúng 2 dòng (thay `<mã-secret>` b
 
 ```dotenv
 JENKINS_PORT=8080
-JENKINS_AGENT_SECRET=d6c2f922ac94b776def5eec21f4227e682487324114e5b5f9279703c1be3f556
+JENKINS_AGENT_SECRET=<MA_SECRET_64_KY_TU_CUA_BAN>
 ```
 
 Lưu & thoát nano: `Ctrl + O` → `Enter` → `Ctrl + X`.
@@ -269,7 +264,7 @@ Lưu & thoát nano: `Ctrl + O` → `Enter` → `Ctrl + X`.
 **Cách 2 — dùng TextEdit (nếu ngại nano):**
 
 ```bash
-open -a TextEdit infra/jenkins/.env
+open -a TextEdit .env
 ```
 
 Sửa trong TextEdit → **File → Format → Make Plain Text** (để không lỡ tay lưu
@@ -278,7 +273,7 @@ thành RTF) → dán 2 dòng ở trên → `Cmd + S`.
 **Kiểm tra file đã đúng (không in ra secret):**
 
 ```bash
-grep -c 'JENKINS_AGENT_SECRET=.' infra/jenkins/.env
+grep -c 'JENKINS_AGENT_SECRET=.' .env
 ```
 
 Kết quả phải là `1` (tức là biến có giá trị, không bị để trống).
@@ -287,18 +282,18 @@ Lưu ý:
 
 - `JENKINS_AGENT_SECRET` là **secret kết nối agent**, không phải mật khẩu
   Jenkins và không phải GitHub token.
-- `.env` đã nằm trong `.gitignore` của `infra/jenkins/` → không bị commit.
+- `.env` đã nằm trong `.gitignore` ở root repo → không bị commit.
 - Không chụp màn hình có giá trị secret, không paste vào slide.
 
 ### 2.3 Build image agent và khởi động
 
-Image agent dựng từ `infra/jenkins/agent.Dockerfile`: Jenkins inbound-agent +
+Image agent dựng từ `agent.Dockerfile`: Jenkins inbound-agent +
 Node 22 (copy binary từ `node:22-bookworm`) + git + python3/make/g++ (để build
 native dependency `sqlite3`).
 
 ```bash
 cd /Users/cuong/Documents/Code/eshop-sut
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml up -d --build agent
+docker compose up -d --build agent
 ```
 
 **Đọc output:**
@@ -307,14 +302,14 @@ docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml
 |---|---|
 | `Building agent` … `DONE` | Đang build image (lần đầu mất vài phút: tải `node:22-bookworm`, `inbound-agent`, cài apt packages) |
 | `Container eshop-ci-agent-1 Started` | Xong — agent đã chạy |
-| `Set JENKINS_AGENT_SECRET in infra/jenkins/.env` | File `.env` sai chỗ hoặc biến để trống → quay lại bước 2.2 |
-| `port is already allocated` | Cổng 8080 bị chiếm (controller chưa dừng) → `docker compose -f infra/jenkins/compose.yaml stop` rồi chạy lại |
+| `Set JENKINS_AGENT_SECRET in .env` | File `.env` sai chỗ hoặc biến để trống → quay lại bước 2.2 |
+| `port is already allocated` | Cổng 8080 bị chiếm (controller chưa dừng) → `docker compose stop` rồi chạy lại |
 
 Xem trạng thái + log agent:
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml ps
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml logs --tail 30 agent
+docker compose ps
+docker compose logs --tail 30 agent
 ```
 
 | Lệnh | Kết quả đúng |
@@ -324,8 +319,8 @@ docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml
 
 > Nếu `logs` báo `Failed to add WebSocket connection` / `Connection refused` liên
 > tục → controller chưa healthy. Kiểm tra
-> `docker compose -f infra/jenkins/compose.yaml ps` (phải là `healthy`) rồi
-> `docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml restart agent`.
+> `docker compose ps` (phải là `healthy`) rồi
+> `docker compose restart agent`.
 
 ### 2.4 Xác nhận agent đã sẵn sàng
 
@@ -342,11 +337,11 @@ Trạng thái Docker `Up` **chưa đủ** — phải là **Online** trên giao d
 #### (b) Bằng lệnh, chạy trên chính agent
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml exec agent node --version
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml exec agent npm --version
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml exec agent git --version
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml exec agent npm config get cache
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml exec agent sh -c "touch /home/jenkins/agent/.w /home/jenkins/.npm/.w && rm /home/jenkins/agent/.w /home/jenkins/.npm/.w && echo write-ok"
+docker compose exec agent node --version
+docker compose exec agent npm --version
+docker compose exec agent git --version
+docker compose exec agent npm config get cache
+docker compose exec agent sh -c "touch /home/jenkins/agent/.w /home/jenkins/.npm/.w && rm /home/jenkins/agent/.w /home/jenkins/.npm/.w && echo write-ok"
 ```
 
 | Lệnh | Kết quả đúng | Nếu sai thì |
@@ -354,7 +349,7 @@ docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml
 | `node --version` | `v22.x.y` (bắt buộc — pipeline kiểm tra major `v22`) | Image cũ còn Node 24 → `up -d --build agent` |
 | `npm --version` | `10.x` | Cùng lý do trên |
 | `git --version` | `git version 2.x` | Image build lỗi → xem `logs agent` |
-| `npm config get cache` | `/home/jenkins/.npm` | Thiếu volume npm-cache → kiểm tra `compose.agent.yaml` |
+| `npm config get cache` | `/home/jenkins/.npm` | Thiếu volume npm-cache → kiểm tra `docker-compose.yml` |
 | lệnh write test | `write-ok` (agent ghi được workspace + npm cache) | Sai quyền → xem `logs agent` |
 
 Cả 5 lệnh đều phải chạy được **không lỗi** trước khi sang Phần 3.
@@ -362,8 +357,8 @@ Cả 5 lệnh đều phải chạy được **không lỗi** trước khi sang P
 ### 2.5 Dừng / mở lại toàn bộ môi trường
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml stop
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml up -d
+docker compose stop
+docker compose up -d
 ```
 
 Giữ nguyên 3 volume: `eshop-ci_jenkins-home`, `eshop-ci_agent-work`,
@@ -487,8 +482,8 @@ kịch bản trình bày.
 | Hiện tượng | Nguyên nhân | Xử lý |
 |---|---|---|
 | `docker compose` báo `Cannot connect to the Docker daemon` | Docker Desktop chưa chạy | Mở Docker Desktop, đợi *running* |
-| `Set JENKINS_AGENT_SECRET in infra/jenkins/.env` | Thiếu `.env` / biến rỗng / sai thư mục | Đặt file ở `infra/jenkins/.env`, điền giá trị |
-| `unknown client name` / `authorization` | Secret trong `.env` không thuộc node `eshop-agent` (copy nhầm node khác, hoặc node đã bị xoá/tạo lại) | Mở trang node `eshop-agent` → copy lại đúng 64 ký tự sau `-secret` → sửa `infra/jenkins/.env` → `restart agent` |
+| `Set JENKINS_AGENT_SECRET in .env` | Thiếu `.env` / biến rỗng / sai thư mục | Đặt file ở `.env`, điền giá trị |
+| `unknown client name` / `authorization` | Secret trong `.env` không thuộc node `eshop-agent` (copy nhầm node khác, hoặc node đã bị xoá/tạo lại) | Mở trang node `eshop-agent` → copy lại đúng 64 ký tự sau `-secret` → sửa `.env` → `restart agent` |
 | Agent cứ restart liên tục trong `logs agent` | Secret sai hoặc controller chưa healthy | `restart controller` trước, đợi `healthy`, rồi `restart agent` |
 | Không tìm thấy nút **+ Add Node** | Tài khoản đang dùng thiếu quyền quản trị | Đăng nhập bằng tài khoản admin đã tạo ở bước 1.2 |
 | Agent Online nhưng `node --version` ra `v24` | Đang chạy image cũ (build trước khi đổi Dockerfile) | `up -d --build agent` để build lại image |
@@ -516,7 +511,7 @@ Cách sửa (chỉ khi gặp lỗi này):
    echo "127.0.0.1 controller" | sudo tee -a /etc/hosts
    ```
 
-3. `docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml restart agent`
+3. `docker compose restart agent`
    → agent kết nối lại được.
 
 Nếu làm được các bước trên thì mở giao diện bằng <http://localhost:8080> vẫn OK.
@@ -527,10 +522,10 @@ Nếu làm được các bước trên thì mở giao diện bằng <http://loca
 
 ```bash
 # Dừng, giữ nguyên dữ liệu (an toàn, dùng sau demo)
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml stop
+docker compose stop
 
 # XÓA TOÀN BỘ (chỉ khi muốn dựng lại từ số 0 — mất tài khoản, job, plugin)
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml down -v
+docker compose down -v
 ```
 
 Sau `down -v` phải làm lại từ **Phần 1.2** (wizard, plugin, tài khoản) và
@@ -540,7 +535,7 @@ Sau `down -v` phải làm lại từ **Phần 1.2** (wizard, plugin, tài khoả
 
 ```bash
 docker volume rm eshop-ci_agent-work
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml up -d
+docker compose up -d
 ```
 
 ---
@@ -565,6 +560,6 @@ docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml
 Lệnh xem nhanh trạng thái toàn bộ:
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml ps
+docker compose ps
 docker volume ls | grep eshop-ci
 ```

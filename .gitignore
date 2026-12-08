@@ -16,6 +16,9 @@ yarn-debug.log*
 yarn-error.log*
 *.log
 
+# Jenkins (downloaded agent.jar from controller — do not commit)
+agent.jar
+
 # Environment variables
 .env
 .env.local

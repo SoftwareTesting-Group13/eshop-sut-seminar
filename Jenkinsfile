@@ -2,7 +2,7 @@
 // Checkout → Environment → Install → Test → Quality Gate
 //   Test        : coupon unit tests (npm run test:ci:demo)
 //   Quality Gate: .github/scripts/quality-gate.js (100% tests + lines > 70%)
-// Agent: label 'eshop-node' — Node 22, npm, git (see infra/jenkins/).
+// Agent: label 'eshop-node' — Node 22, npm, git (see docker-compose.yml + agent.Dockerfile).
 
 pipeline {
     agent { label 'eshop-node' }

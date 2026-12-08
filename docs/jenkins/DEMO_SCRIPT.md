@@ -16,13 +16,13 @@ Thời lượng dự kiến: **12–15 phút**.
 2. Mở Terminal tại thư mục gốc repo:
 
    ```bash
-   docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml ps
+   docker compose ps
    ```
 
    Cả `controller` (healthy) và `agent` (Up) phải ở trạng thái đó. Nếu `Exited`:
 
    ```bash
-   docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml up -d
+   docker compose up -d
    ```
 
 3. Mở sẵn 2 tab trình duyệt:
@@ -51,8 +51,8 @@ Mở trang **Nodes**, chỉ vào `eshop-agent` đang **Online**, label `eshop-no
 Chạy lệnh này để chứng minh agent có công cụ thật:
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml exec agent node --version
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml exec agent npm --version
+docker compose exec agent node --version
+docker compose exec agent npm --version
 ```
 
 > "Node 22 nằm sẵn trong image agent, không phụ thuộc Node cài trên máy. Cùng
@@ -209,7 +209,7 @@ PR comment của GitHub Actions — nội dung giống nhau.
 Kết thúc bằng cách dừng môi trường (giữ nguyên dữ liệu để lần demo sau):
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml stop
+docker compose stop
 ```
 
 > "Không dùng `down -v` — lệnh đó xóa sạch volume Jenkins."
@@ -222,7 +222,7 @@ docker compose -f infra/jenkins/compose.yaml -f infra/jenkins/compose.agent.yaml
 - [ ] `docker compose ... ps` → controller `healthy`, agent `Up`
 - [ ] Trang Nodes → `eshop-agent` **Online**, label `eshop-node`
 - [ ] `exec agent node --version` → `v22.x`
-- [ ] `infra/jenkins/.env` có `JENKINS_AGENT_SECRET=` (không rỗng), file nằm đúng chỗ
+- [ ] `.env` ở root repo có `JENKINS_AGENT_SECRET=` (không rỗng)
 - [ ] Built-In Node → executors = 0
 - [ ] Job `eshop-ci` có Branch Source GitHub + credential `github-eshop-pat`
 - [ ] Nhánh demo đã push `Jenkinsfile` ở thư mục gốc

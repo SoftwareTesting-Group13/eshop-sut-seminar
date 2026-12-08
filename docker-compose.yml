@@ -1,0 +1,50 @@
+name: eshop-ci
+
+# EShop Seminar — Jenkins demo (controller + agent).
+# Usage (from repo root):
+#   nano .env   # set JENKINS_PORT + JENKINS_AGENT_SECRET (see docs/jenkins/SETUP_GUIDE.md)
+#   docker compose up -d --build
+services:
+  controller:
+    image: jenkins/jenkins:2.580.1-jdk21@sha256:a660310e39ade10631f774bacd5219de767dfd08947ea5c32a739b5e5bb382c1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${JENKINS_PORT:-8080}:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  agent:
+    image: eshop-jenkins-agent:node22
+    build:
+      context: .
+      dockerfile: agent.Dockerfile
+    init: true
+    restart: unless-stopped
+    depends_on:
+      controller:
+        condition: service_healthy
+    environment:
+      JENKINS_SECRET: ${JENKINS_AGENT_SECRET:?Set JENKINS_AGENT_SECRET in .env (see docs/jenkins/SETUP_GUIDE.md)}
+      NPM_CONFIG_CACHE: /home/jenkins/.npm
+    command:
+      - -url
+      - http://controller:8080/
+      - -name
+      - eshop-agent
+      - -webSocket
+      - -workDir
+      - /home/jenkins/agent
+    volumes:
+      - agent-work:/home/jenkins/agent
+      - npm-cache:/home/jenkins/.npm
+
+volumes:
+  jenkins-home:
+  agent-work:
+  npm-cache:

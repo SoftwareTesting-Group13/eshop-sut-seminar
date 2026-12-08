@@ -24,7 +24,7 @@
 
 #### DevOps LifeCycle
 
-![DevOps LifeCycle](./assets/devops-lifecycle-diagram.png)
+![DevOps LifeCycle](./docs/assets/devops-lifecycle-diagram.png)
 
 Gồm 8 giai đoạn: Plan → Code → Build → Test → Release → Deploy → Operate → Monitor.
 
@@ -55,7 +55,7 @@ CI/CD là một phần quan trọng trong DevOps Lifecycle, chủ yếu tập tr
   - **Continuous Delivery:** Tự động chuẩn bị và đưa ứng dụng lên môi trường Staging để kiểm thử, nhưng cần con người phê duyệt thủ công trước khi Deploy lên Production.
   - **Continuous Deployment:** Cấp độ tự động hóa cao hơn của Delivery. Tự động Deploy lên Production sau khi vượt qua toàn bộ các bước kiểm tra mà không cần phê duyệt thủ công.
 
-![CI/CD Pipeline](./assets/cicdpipeline.png)
+![CI/CD Pipeline](./docs/assets/cicdpipeline.png)
 
 ## 2. Các công cụ CI/CD
 
@@ -92,7 +92,7 @@ Trong CI/CD, GitHub Actions đóng vai trò điều phối: nhận sự kiện, 
 
 Để có thể sử dụng Github Actions, đầu tiên chúng ta cần tạo một workflow. Workflow được định nghĩa trong một tệp YAML nằm trong thư mục `.github/workflows/` của repository. Một workflow có thể chứa nhiều job, mỗi job có thể chứa nhiều step. Các step có thể là lệnh shell hoặc sử dụng các action tái sử dụng.
 
-![GitHub Actions Structure](./assets/githubactions.png)
+![GitHub Actions Structure](./docs/assets/githubactions.png)
 
 Một workflow được tổ chức theo các thành phần sau:
 
@@ -176,7 +176,7 @@ Ngoài luồng chính, **AI Triage** hoạt động như một nhánh hỗ trợ
 
 Chịu trách nhiệm phát hiện thông tin nhạy cảm (API Key, Token, Password...) bị commit vào Git repository bằng Gitleaks. Đây là bước kiểm tra bảo mật đầu tiên, nếu thất bại, pipeline không tiếp tục sang các bước kiểm thử và build.
 
-![Secret Scan](./assets/gitleak.png)
+![Secret Scan](./docs/assets/gitleak.png)
 
 **2. `backend-test` — Dependency Caching & Automated Testing**
 
@@ -201,7 +201,7 @@ Job bắt đầu sau khi `secret-scan` đạt. Nó thiết lập Node.js 22, chu
 
 Hiệu quả cache cần được đối chiếu bằng trạng thái cache và thời gian cài đặt của từng workflow run; không có một mức tăng tốc cố định.
 
-![Dependency Caching](./assets/cachehit.png)
+![Dependency Caching](./docs/assets/cachehit.png)
 
 **Automated Testing:** Workflow chạy `npm run test:ci:demo`. Lệnh này dùng `jest.demo.config.js` để chọn `tests/coupon-discount.unit.test.js` và chỉ đo coverage của `coupon-discount.js`:
 
@@ -213,7 +213,7 @@ jest --config jest.demo.config.js --runInBand --coverage --verbose --json --outp
 
 Lệnh chạy toàn bộ backend suite (`npm test`, `npm run test:ci`) còn dùng `--detectOpenHandles` và `--forceExit`; hai cờ này **không có trong lệnh CI demo**. Unit test coupon của demo kiểm tra hàm nghiệp vụ, không thao tác với tệp SQLite.
 
-![Backend Test](./assets/jest.png)
+![Backend Test](./docs/assets/jest.png)
 
 **3. `quality-gate` — Quality Control**
 
@@ -221,19 +221,19 @@ Chịu trách nhiệm **quyết định code có đủ điều kiện để buil
 
 Job vẫn đánh giá khi test thất bại để ghi nhận nguyên nhân không đạt, thay vì chỉ bỏ qua bước kiểm tra.
 
-![Quality Gate](./assets/qualitygate.png)
+![Quality Gate](./docs/assets/qualitygate.png)
 
 **4. `build` — Build & Packaging**
 
 Chỉ được thực hiện khi các bước kiểm tra bắt buộc đạt yêu cầu. Job chịu trách nhiệm build giao diện Web/Admin và đóng gói Backend thành artifact để lưu trữ, phục vụ các bước phát hành hoặc triển khai sau này.
 
-![Build](./assets/build.png)
+![Build](./docs/assets/build.png)
 
 **5. `workflow-summary` — Audit & Reporting**
 
 Chịu trách nhiệm tổng hợp trạng thái các job, thông tin commit, workflow run và sự kiện kích hoạt. Kết quả được lưu trong `ci-audit.json` nhằm phục vụ việc theo dõi và truy vết CI Pipeline, kể cả khi có job thất bại hoặc bị bỏ qua.
 
-![Workflow Summary](./assets/summary.png)
+![Workflow Summary](./docs/assets/summary.png)
 
 **6. `ai-triage` — Failure Analysis (Nhánh hỗ trợ)**
 
@@ -241,7 +241,7 @@ Job chỉ được kích hoạt khi `backend-test` thất bại trên pull reque
 
 Script tạo báo cáo **Markdown** với tóm tắt lỗi, bằng chứng, nguyên nhân có khả năng nhất và hướng kiểm chứng. Báo cáo được lưu thành `ai-triage.md`, đưa vào artifact và GitHub Actions Step Summary; workflow còn thử cập nhật comment trên pull request. Phân tích AI là thông tin hỗ trợ người phát triển, **không tham gia quyết định Quality Gate hay Build**.
 
-![ AI Triage](./assets/aitriage.png)
+![ AI Triage](./docs/assets/aitriage.png)
 
 ### 3.4 Branch Protection và điều kiện merge pull request
 
@@ -252,6 +252,240 @@ Khi bật Branch Protection, GitHub có thể yêu cầu các status check đạ
 3. `Build (web, admin, backend package)`.
 
 Script còn cấu hình yêu cầu một lượt review chấp thuận, nhánh pull request phải cập nhật với `main` và các cuộc thảo luận phải được giải quyết. Nếu cấu hình này đã được áp dụng trên GitHub, pull request có check không đạt hoặc chưa đủ điều kiện review sẽ chưa thể merge. Branch Protection là cấu hình phía GitHub; cần kiểm tra phần cài đặt repository hoặc API để xác nhận rule đang có hiệu lực.
+
+### 3.5 Jenkins
+
+#### 3.5.1 Jenkins là gì?
+
+**Jenkins** là nền tảng tự động hóa mã nguồn mở (open-source) theo mô hình tự lưu trữ (self-hosted), được sử dụng rất phổ biến để xây dựng CI/CD pipeline. Khác với GitHub Actions là dịch vụ do GitHub quản lý và cung cấp sẵn môi trường chạy, Jenkins yêu cầu nhóm tự triển khai và vận hành một máy chủ (server), đổi lại nhóm có toàn quyền kiểm soát hạ tầng, cấu hình và dữ liệu.
+
+Ba đặc điểm cốt lõi của Jenkins:
+
+- **Mã nguồn mở và tự lưu trữ.** Jenkins được phát hành dưới giấy phép MIT, miễn phí sử dụng. Tổ chức tự cài đặt Jenkins trên máy chủ của mình (on-premise, VPS hoặc cluster Kubernetes), tự quản lý nâng cấp, sao lưu và bảo mật. Điều này đặc biệt phù hợp khi dự án có yêu cầu về dữ liệu nội bộ, mạng riêng hoặc chính sách tuân thủ mà không thể đưa mã nguồn và log lên dịch vụ cloud công cộng.
+- **Hỗ trợ gần như mọi ngôn ngữ và tích hợp rộng qua kho plugin.** Bản thân Jenkins chỉ cung cấp khung điều phối; mọi năng lực cụ thể như checkout Git, build Node.js/Java/Python/Go, chạy test, phân tích coverage, gửi thông báo Slack hay deploy lên Docker/Kubernetes đều do plugin đảm nhiệm. Kho plugin của Jenkins hiện có hơn 1.800 plugin (Git, Pipeline, Blue Ocean, JUnit, Cobertura, Docker, SonarQube, Credentials...), cho phép ghép Jenkins vào hầu hết toolchain có sẵn mà không phải viết lại hạ tầng.
+- **Đa nền tảng (cross-platform).** Jenkins chạy trên Java nên hoạt động được trên Windows, macOS và Linux. Các máy thực thi (agent) cũng có thể thuộc nhiều hệ điều hành khác nhau, cho phép cùng một pipeline vừa build bản Windows, vừa test trên Linux trong một lần chạy.
+
+Trong vai trò CI/CD, Jenkins đảm nhận vị trí tương đương GitHub Actions Service: lắng nghe sự kiện thay đổi mã nguồn, khởi tạo pipeline, phân công công việc cho các máy thực thi, thu thập log, lưu artifact và báo cáo trạng thái đạt hay không đạt.
+
+#### 3.5.2 Kiến trúc Jenkins
+
+Kiến trúc Jenkins tuân theo mô hình tập trung điều phối, phân tán thực thi, gồm sáu khái niệm chính:
+
+- **Jenkins Master / Controller:** nút trung tâm quản lý và điều phối toàn bộ hệ thống. Controller lưu cấu hình job, lịch sử build, quản lý credential, tiếp nhận trigger (poll SCM, webhook, timer, thao tác thủ công), quyết định build nào chạy trên agent nào và hiển thị giao diện quản trị. Controller không nên trực tiếp build nặng để tránh quá tải, mà chủ yếu làm nhiệm vụ lập lịch và giám sát.
+- **Jenkins Agent (Node):** các máy thực thi công việc do Controller giao. Agent có thể là máy vật lý, máy ảo, container Docker hoặc pod Kubernetes tạm thời. Mỗi agent kết nối về Controller qua giao thức TCP/IP hoặc WebSocket, nhận mô tả job và thực thi các lệnh shell trong workspace của mình. Mô hình này cho phép mở rộng ngang: khi tải tăng, chỉ cần thêm agent mới mà không phải nâng cấp Controller.
+- **Job:** đơn vị công việc chính của Jenkins. Có ba dạng phổ biến: Freestyle Project (cấu hình thủ công qua giao diện web, phù hợp tác vụ đơn giản), Pipeline (định nghĩa toàn bộ quy trình bằng mã trong `Jenkinsfile`, phù hợp CI/CD hiện đại) và Multibranch Pipeline (tự động tạo pipeline riêng cho từng nhánh/pull request trong repository).
+- **Executor:** khe thực thi trên một agent, quyết định agent đó chạy được bao nhiêu job/stage đồng thời. Ví dụ agent có 2 executor thì chạy song song tối đa 2 luồng build; executor thứ ba phải xếp hàng chờ.
+- **Workspace:** thư mục làm việc của một job trên agent, chứa mã nguồn vừa checkout cùng các tệp sinh ra trong quá trình build (dependency, báo cáo test, artifact). Mỗi job/nhánh có workspace riêng; Jenkins có thể xóa workspace sau mỗi lần chạy để bảo đảm bắt đầu từ trạng thái sạch, tương tự runner dùng một lần của GitHub Actions.
+- **Plugins:** kho công cụ mở rộng của Jenkins. Nếu Controller và Agent là phần cứng thì plugin là phần mềm chức năng: kết nối Git, phân tích cú pháp `Jenkinsfile`, quản lý Docker agent, đọc kết quả JUnit, lưu artifact. Việc cài đặt và tương thích phiên bản plugin là một phần quan trọng trong vận hành Jenkins.
+
+Quan hệ giữa các thành phần có thể tóm tắt như sau:
+
+```text
+Controller (quản lý, lập lịch, lưu lịch sử)
+   ├─ TCP/WebSocket ─ Agent Linux (Executor 1, 2 → Workspace A)
+   ├─ TCP/WebSocket ─ Agent Windows (Executor 1 → Workspace B)
+   └─ TCP/WebSocket ─ Agent macOS (Executor 1 → Workspace C)
+Job → Controller phân công → Agent thực thi → trả log/kết quả về Controller
+```
+
+#### 3.5.3 Jenkinsfile
+
+**Jenkinsfile** là nơi định nghĩa kịch bản (pipeline as code) của một Jenkins Pipeline. Tệp này thường đặt ở thư mục gốc (root directory) của repository, được quản lý phiên bản cùng với mã nguồn, nên mọi thay đổi về quy trình build/test/deploy đều được review, truy vết và có thể rollback như code thông thường.
+
+Jenkinsfile được viết bằng ngôn ngữ **Groovy**. Tùy phong cách, cùng một quy trình có thể diễn đạt theo cú pháp Declarative (khai báo, cấu trúc chặt) hoặc Scripted (kịch bản, linh hoạt như code Groovy thuần). Việc lưu pipeline trong mã nguồn mang lại hai lợi ích lớn: (1) mọi nhánh đều có pipeline riêng đi kèm, Multibranch Pipeline tự phát hiện nhánh mới; (2) lịch sử thay đổi pipeline gắn trực tiếp với commit, dễ đối chiếu khi build đỏ.
+
+#### 3.5.4 Jenkins Pipeline: Agent, Stages, Steps
+
+Một Declarative Pipeline luôn có ba khối cấp cao nhất, tương ứng ba câu hỏi: chạy ở đâu, gồm những giai đoạn nào, mỗi giai đoạn làm gì.
+
+- **Agent:** khai báo môi trường thực thi pipeline. `agent any` nghĩa là dùng bất kỳ agent khả dụng nào; `agent { label 'eshop-node' }` nghĩa là chỉ chạy trên agent có nhãn `eshop-node` (ví dụ máy đã cài Node 22, npm, git); `agent { docker 'node:22' }` nghĩa là khởi tạo container Docker dùng một lần cho lần chạy đó. Khai báo agent ở cấp pipeline thì toàn bộ pipeline dùng chung môi trường; khai báo ở cấp stage thì từng stage có thể chạy trên môi trường khác nhau.
+- **Stages / Stage:** định nghĩa các giai đoạn thực hiện của pipeline. `stages` là khối bao ngoài, bên trong chứa nhiều `stage` con như `Checkout`, `Build`, `Test`, `Deploy`. Các stage mặc định chạy tuần tự từ trên xuống dưới; nếu một stage thất bại, các stage phía sau bị bỏ qua trừ khi có cấu hình `post` xử lý riêng. Cách chia này tương đương việc chia GitHub Actions workflow thành nhiều job có `needs`.
+- **Steps:** các bước thực hiện bên trong một stage. Mỗi step là một lệnh cụ thể như `sh 'npm ci'`, `echo 'Building...'`, `checkout scm`, `junit 'report.xml'` hay `archiveArtifacts`. Các step trong cùng stage chạy tuần tự trên cùng workspace và chia sẻ hệ tệp với nhau.
+
+Cấu trúc tối thiểu của một Jenkinsfile như sau:
+
+```groovy
+pipeline {
+    agent any          // Chạy ở đâu (top-level, bắt buộc)
+    stages {           // Gồm những giai đoạn nào (nơi công việc diễn ra)
+        stage('Build') {
+            steps {
+                echo 'Building..'
+            }
+        }
+    }
+}
+```
+
+**Declarative Pipeline** sử dụng cấu trúc và cú pháp đơn giản, cố định như ví dụ trên. Ưu điểm là dễ đọc, dễ quản lý, công cụ kiểm tra cú pháp và giao diện Blue Ocean hiển thị trực quan từng stage. Nhược điểm là kém linh hoạt với logic rẽ nhánh phức tạp. Đây là lựa chọn phù hợp cho các pipeline nhỏ và vừa, quy trình tuyến tính như Checkout → Install → Test → Quality Gate.
+
+Ví dụ đầy đủ hơn:
+
+```groovy
+pipeline {
+    agent any
+    stages {
+        stage('Build') {
+            steps {
+                // Build steps go here
+            }
+        }
+        stage('Test') {
+            steps {
+                // Test steps go here
+            }
+        }
+        stage('Deploy') {
+            steps {
+                // Deployment steps go here
+            }
+        }
+    }
+}
+```
+
+**Scripted Pipeline** cũng viết bằng Groovy nhưng không bị gò bó bởi khung `pipeline/stages/steps`; toàn bộ quy trình được định nghĩa trong một khối `node`. Cách viết này cung cấp khả năng quản lý các workflow phức tạp tốt hơn: vòng lặp, điều kiện động, hàm dùng chung, xử lý ngoại lệ `try/catch`, gọi song song `parallel`. Đổi lại, cú pháp khó đọc hơn và dễ sai nếu người viết chưa quen Groovy.
+
+```groovy
+node {
+    def branchName = 'main'
+    stage('Checkout') {
+        // Checkout code from a Git repository
+        git branch: branchName, url: 'https://github.com/...'
+    }
+    stage('Build') {
+        echo "Building the project..."
+        sh 'make build'
+    }
+    stage('Test') {
+        echo "Running tests..."
+        sh 'make test'
+    }
+    stage('Deploy') {
+        echo "Deploying application..."
+        sh 'make deploy'
+    }
+}
+```
+
+Trong thực tế hiện nay, nhóm nên ưu tiên Declarative Pipeline; chỉ chuyển sang Scripted (hoặc nhúng khối `script { ... }` bên trong Declarative) khi cần logic động mà cú pháp khai báo không biểu diễn được.
+
+#### 3.5.5 Jenkins Trigger
+
+Tương tự `on` trong GitHub Actions, Jenkins cần cơ chế kích hoạt (trigger) để biết khi nào khởi chạy pipeline. Hai cơ chế phổ biến nhất với mã nguồn trên Git là:
+
+- **Poll SCM:** Jenkins quét định kỳ hệ thống quản lý mã nguồn (Source Control Management) sau một khoảng thời gian đã thiết lập (ví dụ cú pháp cron `H/5 * * * *` nghĩa là kiểm tra mỗi 5 phút). Nếu phát hiện commit mới so với lần quét trước, Jenkins khởi tạo một build. Ưu điểm là cấu hình đơn giản, không yêu cầu Jenkins phải công khai địa chỉ ra Internet. Nhược điểm là có độ trễ (tối đa bằng chu kỳ quét) và gây tải không cần thiết khi phải hỏi Git server liên tục dù không có thay đổi.
+- **GitHub Hook Trigger (webhook):** sử dụng GitHub webhook để GitHub chủ động push thông báo về Jenkins ngay lập tức khi có commit mới, mở pull request hoặc push tag. Jenkins nhận webhook qua plugin GitHub, xác thực chữ ký bí mật rồi khởi chạy build tương ứng. Ưu điểm là phản hồi gần như tức thời và không tốn chi phí polling. Nhược điểm là Jenkins Controller phải có địa chỉ mà GitHub truy cập được (public URL hoặc qua tunnel/proxy), đồng thời phải cấu hình credential và webhook secret cẩn thận.
+
+Ngoài hai cơ chế trên, Jenkins còn hỗ trợ chạy theo lịch cố định (`Build periodically`), chạy sau khi job khác hoàn thành (`Build after other projects are built`) và kích hoạt thủ công từ giao diện web, tương đương `workflow_dispatch` của GitHub Actions.
+
+#### 3.5.6 Jenkins trong EShop System Monorepo
+
+Để minh họa Jenkins Pipeline dưới dạng mã nguồn, repository EShop bổ sung tệp [`Jenkinsfile`](../Jenkinsfile) ở thư mục gốc, tái hiện đúng luồng kiểm tra cốt lõi của workflow `EShop CI` nhưng dưới cú pháp Declarative: Checkout → Environment → Install → Test → Quality Gate.
+
+```groovy
+pipeline {
+    agent { label 'eshop-node' }
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timeout(time: 20, unit: 'MINUTES')
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+    environment {
+        CI = 'true'
+        EXPECTED_NODE_MAJOR = 'v22'
+    }
+    stages {
+        stage('Checkout') {
+            steps { deleteDir(); checkout scm }
+        }
+        stage('Environment') {
+            steps { dir('backend') { sh 'node --version; npm --version' } }
+        }
+        stage('Install') {
+            steps { dir('backend') { sh 'npm ci --no-audit --no-fund' } }
+        }
+        stage('Test') {
+            steps { dir('backend') { sh 'npm run test:ci:demo' } }
+        }
+        stage('Quality Gate') {
+            steps { dir('backend') { sh 'npm run quality-gate' } }
+        }
+    }
+    post {
+        always { archiveArtifacts artifacts: 'backend/test-results/**, backend/coverage/**' }
+    }
+}
+```
+
+Chức năng từng stage trong ngữ cảnh EShop:
+
+1. **`Checkout` — Lấy mã sạch.** `deleteDir()` xóa workspace cũ rồi `checkout scm` lấy đúng commit mà Multibranch Pipeline hoặc cấu hình job chỉ định. Bước này bảo đảm mỗi build bắt đầu từ trạng thái sạch, không còn dư `node_modules` hay `coverage` của lần chạy trước.
+2. **`Environment` — Ghi nhận và kiểm tra môi trường.** Ghi nhánh, commit hash, phiên bản Node/npm/git vào `test-results/environment.log`, đồng thời kiểm tra Node phải thuộc họ `v22`. Nếu agent sai phiên bản runtime, pipeline thất bại ngay (fail fast) thay vì chạy test trên môi trường sai rồi mới báo lỗi khó hiểu.
+3. **`Install` — Cài dependency xác định.** Chạy `npm ci` theo `package-lock.json` thay vì `npm install`, bảo đảm mọi build dùng đúng cây dependency. Log được tee vào `test-results/install.log` để tra cứu khi lỗi cài đặt.
+4. **`Test` — Kiểm thử tự động.** Chạy đúng lệnh CI demo của GitHub Actions là `npm run test:ci:demo` (Jest chọn `coupon-discount.unit.test.js`, đo coverage `coupon-discount.js`). Toàn bộ stdout được lưu vào `test-results/test.log` để stage sau và con người đọc lại.
+5. **`Quality Gate` — Cổng chất lượng.** Gọi `npm run quality-gate` (script `.github/scripts/quality-gate.js`), yêu cầu 100% test đạt và line coverage trên 70%. Nếu vi phạm, stage này trả mã thoát khác 0 và build bị đánh dấu FAILURE, tương đương job `quality-gate` chặn job `build` trong GitHub Actions.
+
+Hai khối bao quanh pipeline thể hiện tư duy vận hành của Jenkins: khối `options` giới hạn build tối đa 20 phút, chống chạy chồng (`disableConcurrentBuilds`), gắn timestamp cho log và chỉ giữ 20 build gần nhất để tiết kiệm đĩa; khối `post { always { archiveArtifacts ... } }` luôn lưu log và báo cáo coverage kể cả khi test đỏ, bảo đảm khả năng truy vết.
+
+Hạ tầng Jenkins dùng cho demo gồm 2 file ở root repo: `docker-compose.yml` duy nhất khởi tạo cả Controller (image `jenkins/jenkins:2.580.1-jdk21` kèm healthcheck) và Agent nối về Controller qua WebSocket với nhãn `eshop-node`; `agent.Dockerfile` xây agent từ `jenkins/inbound-agent` cộng thêm Node 22, npm, git, Python và công cụ build. Nhờ đó, cùng một `Jenkinsfile` chạy được lặp lại trên mọi máy chỉ bằng `docker compose up`, đúng tinh thần Repeatable của test harness.
+
+#### 3.5.7 Ưu điểm và nhược điểm của Jenkins
+
+**Ưu điểm:**
+
+- **Mã nguồn mở, miễn phí và tùy chỉnh dễ dàng.** Không tốn phí bản quyền, không giới hạn số pipeline, agent hay build. Mọi hành vi từ lập lịch, phân quyền, lưu log đến gửi thông báo đều cấu hình được, kể cả can thiệp sâu bằng Groovy shared library.
+- **Hệ sinh thái plugin phong phú, hỗ trợ nhiều công cụ.** Chỉ cần cài thêm plugin là Jenkins nói được với Git, GitHub, Docker, Kubernetes, SonarQube, JUnit, Allure, Slack mà không phải thay đổi kiến trúc. Đây là lý do Jenkins tồn tại lâu dài dù nhiều dịch vụ CI cloud ra đời.
+- **Linh hoạt trong kiểm soát môi trường và mở rộng.** Nhóm tự chọn cấu hình Controller/Agent, tự quyết định chạy trên máy vật lý mạnh, dùng agent tạm thời (ephemeral) hay chạy song song nhiều nền tảng. Với EShop, nhãn `eshop-node` bảo đảm test coupon luôn chạy trên Node 22 đã chuẩn hóa.
+
+**Nhược điểm:**
+
+- **Cần tự lưu trữ, tự thiết lập và cài đặt hệ thống.** Nhóm phải chuẩn bị máy chủ, mở cổng mạng, cài Java, cấu hình reverse proxy, TLS và sao lưu `JENKINS_HOME`. Chi phí ban đầu cao hơn hẳn việc chỉ cần push file YAML như GitHub Actions.
+- **Bảo trì Controller và Agent khó khăn.** Quản trị viên phải theo dõi nâng cấp Jenkins core, tương thích plugin, xoay credential, dọn workspace và log, giám sát đĩa và RAM. Một plugin lỗi thời có thể làm toàn bộ Controller không khởi động được.
+- **Phụ thuộc nhiều vào plugin bên thứ ba.** Sức mạnh của Jenkins cũng là điểm yếu: pipeline phụ thuộc vào chất lượng và vòng đời của plugin cộng đồng. Plugin bỏ bảo trì, xung đột phiên bản hoặc lỗ hổng bảo mật đều trực tiếp ảnh hưởng đến khả năng build.
+
+### 3.6 So sánh Jenkins với GitHub Actions
+
+#### 3.6.1 Ánh xạ khái niệm
+
+Về mặt chức năng, hai công cụ dùng từ vựng khác nhau cho cùng một vai trò trong pipeline. Bảng ánh xạ dưới đây giúp đọc `Jenkinsfile` khi đã quen workflow YAML và ngược lại:
+
+| Vai trò trong CI/CD | GitHub Actions | Jenkins |
+| :--- | :--- | :--- |
+| **Nơi chứa mã và định nghĩa pipeline** | GitHub Repository (chứa code và workflow `.yml`) | Source Code Repository (chứa code và `Jenkinsfile`) |
+| **Định nghĩa quy trình** | Workflow (`.github/workflows/*.yml` khai báo quy trình CI/CD) | Jenkinsfile (hoặc cấu hình qua UI đối với Freestyle Job) |
+| **Bộ điều phối** | GitHub Actions Service (tự động điều phối) | Jenkins Controller (quản lý job và phân phối) |
+| **Môi trường thực thi** | Runner (môi trường thực thi) | Agent (máy thực thi job) |
+| **Nhóm công việc** | Job (nhóm các bước) | Stage (nhóm các bước) |
+| **Đơn vị lệnh** | Step (các tác vụ cụ thể, ví dụ `run: npm test`, `uses: actions/checkout`) | Step (các lệnh trong stage, ví dụ `sh 'npm test'`, `checkout scm`) |
+| **Đơn vị tái sử dụng** | Actions (sẵn có trên Marketplace hoặc tự viết) | Plugins (mở rộng chức năng) |
+
+Điểm khác biệt chính rút ra từ bảng này: **GitHub Actions là dịch vụ được GitHub quản lý, còn Jenkins yêu cầu tự triển khai và quản lý hạ tầng.** Hệ quả là mọi so sánh chi tiết đều xoay quanh đánh đổi giữa sự tiện lợi và quyền kiểm soát.
+
+#### 3.6.2 Bảng so sánh chi tiết
+
+| Tiêu chí | GitHub Actions | Jenkins | Nhận xét cho EShop |
+| :--- | :--- | :--- | :--- |
+| **Mô hình vận hành** | SaaS: GitHub lo Controller, runner `ubuntu-latest` và khả năng mở rộng. Nhóm chỉ viết YAML. | Self-hosted: nhóm tự dựng Controller và Agent (trong demo EShop là 2 service Docker Compose). | Với đồ án seminar, GitHub Actions cho phản hồi nhanh; Jenkins minh họa được toàn bộ vòng đời vận hành CI server thật. |
+| **Khai báo pipeline** | YAML khai báo trong `.github/workflows/eshop-ci.yml`; quan hệ phụ thuộc diễn đạt bằng `needs`. | Groovy trong `Jenkinsfile` ở thư mục gốc; quan hệ phụ thuộc diễn đạt bằng thứ tự `stage` và lệnh `parallel` khi cần song song. | Cùng một luồng Checkout → Test → Quality Gate được biểu diễn tương đương ở cả hai nơi, giúp đối chiếu trực tiếp từng bước. |
+| **Kích hoạt (trigger)** | Khai báo `on: [push, pull_request, workflow_dispatch]`; GitHub tự gọi workflow khi sự kiện xảy ra. | Cấu hình Poll SCM theo cron hoặc đăng ký GitHub webhook về Controller; Multibranch Pipeline tự tạo job cho nhánh mới. | Webhook của Jenkins cho độ trễ tương đương GitHub Actions, nhưng yêu cầu Controller có địa chỉ truy cập được và quản lý secret. |
+| **Môi trường chạy** | Mỗi job chạy trên runner mới, cô lập tốt nhưng khó tùy chỉnh sâu (phiên bản hệ điều hành, phần cứng). | Toàn quyền chọn agent: nhãn `eshop-node`, image Docker tự build, số executor, tài nguyên CPU/RAM. | Agent `eshop-node` ghim Node 22 giúp demo EShop lặp lại được, đổi lại nhóm phải tự build và duy trì image. |
+| **Tái sử dụng và mở rộng** | Marketplace actions có phiên bản rõ ràng (`actions/checkout@v6`, `setup-node@v7`), dễ ghép nhưng phụ thuộc GitHub. | Kho plugin đồ sộ, Shared Library Groovy dùng chung cho nhiều pipeline, nhưng phải tự kiểm tra tương thích plugin. | EShop dùng action cho cache và artifact rất gọn; phía Jenkins dùng `archiveArtifacts` và shell script đạt hiệu quả tương đương với ít phụ thuộc ngoài hơn. |
+| **Quan sát và báo cáo** | Checks hiển thị trực tiếp trên pull request, artifact và Step Summary tích hợp sẵn. | Giao diện Blue Ocean/Stage View, lưu artifact và fingerprint trên Controller, cần cấu hình thêm để báo trạng thái về GitHub (GitHub Branch Source plugin). | GitHub Actions thắng về trải nghiệm review PR; Jenkins thắng về lưu lịch sử dài hạn và tùy biến dashboard nội bộ. |
+| **Bảo mật và kiểm soát dữ liệu** | Secret lưu trên GitHub, log và artifact lưu trên hạ tầng GitHub. | Secret (Credentials), log và artifact nằm toàn bộ trên máy chủ của nhóm. | Nếu EShop chứa key thật hoặc yêu cầu mạng nội bộ, Jenkins cho phép giữ mọi dữ liệu trong phạm vi kiểm soát. |
+| **Chi phí và công sức bảo trì** | Ít vận hành khi dùng runner GitHub cung cấp; chi phí tính theo phút sử dụng và gói tài khoản. | Miễn phí bản quyền nhưng tốn máy chủ, điện, thời gian nâng cấp Controller/Agent/plugin. | Điểm này lý giải chênh lệch ở bảng 2.1: GitHub Actions 5/5 về dễ thiết lập và bảo trì, Jenkins chỉ 2/5. |
+
+#### 3.6.3 Nên chọn công cụ nào?
+
+Không có công cụ thắng tuyệt đối; lựa chọn phụ thuộc vào bối cảnh, đúng như nhận xét ở mục 2.2:
+
+- **Chọn GitHub Actions khi** mã nguồn đã nằm trên GitHub, nhóm nhỏ, cần chạy ngay mà không có người vận hành CI riêng, ưu tiên tốc độ tích hợp và hiển thị trạng thái trên pull request. Đây là lý do workflow `EShop CI` chính của đồ án dùng GitHub Actions.
+- **Chọn Jenkins khi** cần kiểm soát hoàn toàn môi trường build, chạy trong mạng nội bộ hoặc trung tâm dữ liệu riêng, có nhiều dự án dị chủng (nhiều ngôn ngữ, nhiều hệ điều hành) dùng chung một hạ tầng, hoặc tổ chức đã có đội vận hành và yêu cầu tùy biến sâu. `Jenkinsfile` demo của EShop chứng minh cùng bộ test coupon có thể chuyển sang Jenkins mà không phải viết lại test.
+- **Dùng song song khi** muốn tận dụng ưu điểm cả hai: GitHub Actions làm cổng kiểm tra nhanh trên pull request, Jenkins làm hệ thống build nightly, build release hoặc chạy bộ kiểm thử nặng cần máy chuyên dụng.
+
+Xét dưới góc độ Test Harness Engineering, cả hai đều chỉ là lớp điều phối (Orchestration) bên ngoài bốn khối harness; chất lượng kiểm thử vẫn quyết định bởi cách viết test, cách cô lập dữ liệu và cách đánh giá kết quả. Vì vậy, việc hiểu song song cả GitHub Actions và Jenkins giúp nhóm chuyển đổi công cụ CI mà không phải thiết kế lại harness.
 
 ## 4. Mở đầu: vì sao cần Test Harness
 

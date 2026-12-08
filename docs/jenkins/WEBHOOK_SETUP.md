@@ -86,7 +86,7 @@ Phải trả về JSON có `"url"` và `"client_id"` → nghĩa là ngrok đã t
 Jenkins. Nếu không có JSON này thì kiểm tra Jenkins còn chạy:
 
 ```bash
-docker compose -f infra/jenkins/compose.yaml ps
+docker compose ps
 ```
 
 > **Giữ nguyên terminal chạy `ngrok http 8080` trong suốt buổi demo.** Tắt ngrok
@@ -230,7 +230,7 @@ Nếu build có mà báo đỏ → đó là pipeline chạy thật (xem
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| `curl https://<domain>/who-am-i` không trả JSON | Jenkins chưa chạy / sai cổng | `docker compose -f infra/jenkins/compose.yaml ps` → phải `healthy` |
+| `curl https://<domain>/who-am-i` không trả JSON | Jenkins chưa chạy / sai cổng | `docker compose ps` → phải `healthy` |
 | Không tìm thấy mục **Override Hook URL** | Chưa bấm **Advanced...** ở cuối trang System | Mở Advanced → mục GitHub Servers |
 | Delivery trên GitHub báo `200` nhưng Jenkins không build | Webhook trỏ sai path | Payload URL phải có đuôi `/github-webhook/` |
 | Delivery báo `404` / `Connection refused` | ngrok đã tắt, hoặc Payload URL sai | Bật lại ngrok, sửa lại Payload URL |

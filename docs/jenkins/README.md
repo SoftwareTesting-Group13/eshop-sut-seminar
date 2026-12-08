@@ -35,10 +35,8 @@ unit test trước lớp.
 
 ```text
 Jenkinsfile                          Pipeline (5 stage)
-infra/jenkins/compose.yaml           Jenkins controller
-infra/jenkins/compose.agent.yaml     Agent + volumes
-infra/jenkins/agent.Dockerfile       Image agent: Node 22 + npm + git
-infra/jenkins/.env.example          Template cho .env (port + agent secret)
+docker-compose.yml                   Jenkins controller + agent (single file)
+agent.Dockerfile                     Image agent: Node 22 + npm + git
 docs/jenkins/                        Tài liệu này
 ```
 
