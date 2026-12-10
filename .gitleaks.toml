@@ -1,0 +1,8 @@
+# Gitleaks config — EShop Seminar CI.
+# Gitleaks tự động dùng file này khi nó nằm ở root repo (working dir của scan job).
+
+title = "EShop Seminar gitleaks config"
+
+[allowlist]
+description = "Jenkins demo agent secret (local-only, 127.0.0.1) từng paste nhầm vào docs/jenkins/SETUP_GUIDE.md ở commit f346d5d (20/11/2026). Secret này đã vô hiệu vì controller Jenkins dùng khi demo được dựng mới hoàn toàn sau đó (master key khác), và working tree hiện tại không còn chứa nó. Giữ allowlist theo commit để lịch sử teamwork không bị viết lại, nhưng mọi secret mới commit sau này vẫn bị chặn."
+commits = ["f346d5d51421810a55f3d57bb4c3a68515c3135d"]

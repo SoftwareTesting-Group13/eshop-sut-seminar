@@ -1,0 +1,3 @@
+# Keep the agent image build context tiny (build context is the repo root).
+*
+!agent.Dockerfile
