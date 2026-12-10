@@ -927,7 +927,7 @@ Luồng xử lý tổng quát: **test thất bại → thu thập log → gửi 
 
 Ba tình huống dưới đây minh họa ba loại sai lỗi khác nhau: lỗi nghiệp vụ của hệ thống được kiểm thử, tranh chấp tài nguyên trong môi trường kiểm thử và lỗi đồng bộ hóa của chính bài kiểm thử. Mỗi tình huống có phạm vi thực nghiệm riêng. Trong workflow `EShop CI` hiện tại, Quality Gate trực tiếp đánh giá **23 unit test của module coupon**; hai tình huống còn lại được thực hiện bằng các demo riêng, không phải các job của workflow này.
 
-### 13.1 Unit test cho tính năng Coupon Percent: phát hiện `discount_amount` âm
+### 13.1 Demo trên Github Actions: Unit test cho tính năng Coupon Percent: phát hiện `discount_amount` âm
 
 **Mục tiêu và điều kiện đúng.** Với đơn hàng 1.000.000 đồng và coupon giảm 10%, hệ thống phải trả `discount_amount = 100.000` đồng và `final_amount = 900.000` đồng. Module [`backend/coupon-discount.js`](../backend/coupon-discount.js) hiện tính mức giảm phần trăm bằng `Math.floor(totalAmount * (coupon.discount_value / 100))`. Bộ kiểm thử [`backend/tests/coupon-discount.unit.test.js`](../backend/tests/coupon-discount.unit.test.js) dùng các ca dữ liệu cho coupon phần trăm, coupon giảm số tiền cố định, điều kiện áp mã và số tiền cuối cùng. Cấu hình [`backend/jest.demo.config.js`](../backend/jest.demo.config.js) giới hạn phạm vi CI demo ở file test này và chỉ thu thập coverage của `coupon-discount.js`; bộ test này không truy cập SQLite.
 
@@ -937,7 +937,38 @@ Ba tình huống dưới đây minh họa ba loại sai lỗi khác nhau: lỗi 
 
 **Minh chứng và cách sửa.** [Hồ sơ log coupon](../Materials/Sample_Logs/README.md#3-cách-phát-hồ-sơ-b--coupon) lưu một run CI lịch sử có giá trị `Expected: 100000`, `Received: -9000000` cùng snapshot mã nguồn ở đúng commit lỗi. Run lịch sử dùng cấu hình test khác với bộ 23 unit test hiện tại, nên không dùng số test của run đó để mô tả Quality Gate hiện hành. Khôi phục công thức `Math.floor(totalAmount * coupon.discount_value / 100)`, chạy lại test và đối chiếu cả `discount_amount` lẫn `final_amount` để xác nhận lỗi nghiệp vụ đã được sửa. [Kịch bản demo đỏ → xanh](./ci-cd-flow-and-demo.md#7-chuẩn-bị-demo-đỏ--xanh) ghi rõ các bước tạo nhánh, mở pull request và kiểm tra kết quả.
 
-### 13.2 SQLite File-Lock Concurrency Collision
+### 13.2 Demo Unit test trên Jenkins
+
+Hướng dẫn setup Jenkins để chạy trên máy thông qua docker bằng cách pull image và tạo container trên máy. Cấu hình Jenkinsfile để chạy các unit test của EShop, lưu log và báo cáo kết quả. Thực hiện các bước build, test và báo cáo kết quả trên Jenkins, đồng thời kiểm tra log để xác nhận các test đã chạy thành công.
+
+Các bước chi tiết:
+
+Bước 1: Cài đặt Jenkins trên máy thông qua Docker. Pull image Jenkins từ Docker Hub và tạo container.
+
+```
+docker compose up -d
+docker compose ps
+```
+
+Ở repo này đã setup sẵn `docker-compose.yml` để pull image Jenkins và tạo container. Chạy lệnh trên để khởi động Jenkins.
+
+Bước 2: Truy cập Jenkins thông qua trình duyệt. Mở trình duyệt và truy cập `http://localhost:8080`. Đăng nhập bằng tài khoản admin và mật khẩu được cung cấp trong log khi tạo container.
+
+Bước 3: Cài đặt các plugin cần thiết. Vào `Manage Jenkins` → `Manage Plugins` và cài đặt các plugin như Git, NodeJS, Pipeline, Allure Report, v.v. Với mỗi dự án sẽ có các plugin khác nhau, tùy thuộc vào nhu cầu của dự án. Có thể sử dụng AI để hỏi và cài đặt các plugin phù hợp.
+
+Bước 4: Cấu hình môi trường và các biến môi trường. Vào `Manage Jenkins` → `Configure System` để cấu hình NodeJS, Git, và các biến môi trường cần thiết cho dự án. Đảm bảo rằng các biến môi trường như `NODE_ENV`, `PATH`, v.v. được thiết lập đúng. 
+
+- PAT (Personal Access Token) từ GitHub cần được tạo và lưu trữ trong Jenkins để Jenkins có thể pull code từ repo. Vào `Manage Jenkins` → `Credentials` → `Global credentials` để thêm PAT. Chọn loại `Secret text`, nhập token và đặt ID để sử dụng trong pipeline. Đây là một bước quan trọng để Jenkins có quyền truy cập vào repo GitHub của dự án. Vì PAT này có quyền truy cập vào repo, nên cần bảo mật và không chia sẻ công khai.
+
+- Webhook từ GitHub có thể được thiết lập để tự động trigger Jenkins job khi có push hoặc pull request. Vào repo trên GitHub → `Settings` → `Webhooks` → `Add webhook`, nhập URL của Jenkins và chọn các sự kiện cần trigger. Tuy nhiên với demo nhỏ, sẽ không thể có url như 1 web thật nếu không sử dụng các dịch vụ VPS như EC2, Oracle Cloud,... Nên ở đây mình sẽ sử dụng `ngrok` để tạo url tạm thời cho webhook. Cài đặt `ngrok` và chạy lệnh `ngrok http 8080` để tạo url công khai. Sau đó, copy url này và thêm vào webhook trên GitHub. Mỗi khi có push hoặc pull request, GitHub sẽ gửi thông báo đến Jenkins thông qua webhook để trigger job.
+
+Bước 5: Tạo Jenkinsfile, viết kịch bản pipeline để định nghĩa các stage như build, test, và báo cáo kết quả. Trong Jenkinsfile, sử dụng các lệnh shell để cài đặt dependencies, chạy test và xuất báo cáo. Sau đó commit lên repo.
+
+Bước 6: Chọn `New Item` và chọn loại pipeline phù hợp, ở đây chọn `Multibranch Pipeline` để Jenkins có thể quét được nhiều branch và tự động tạo job cho từng branch. Trong cấu hình pipeline, chọn `Git` và nhập URL repo GitHub, chọn credential đã tạo ở bước 4. Jenkins sẽ tự động quét các branch và tạo job cho từng branch.
+
+Bước 7: Sau khi setup xong, bạn có thể chạy pipeline test tương tự như bên Github Actions. Khi có push hoặc pull request, Jenkins sẽ tự động trigger job, chạy các unit test và xuất báo cáo kết quả. Bạn có thể kiểm tra log và báo cáo để xác nhận các test đã chạy thành công.
+
+### 13.3 SQLite File-Lock Concurrency Collision
 
 **Vấn đề cần minh họa.** Khi hai kết nối cùng ghi vào một tệp SQLite, kết nối thứ hai có thể nhận `SQLITE_BUSY: database is locked` nếu kết nối thứ nhất vẫn giữ transaction ghi. Nhóm đã tạo [demo SQLite có kiểm soát](../Materials/Sample_Logs/README.md#6-cách-phát-hồ-sơ-a--sqlite-demo-và-giới-hạn-bằng-chứng) trên nhánh riêng để quan sát cơ chế này. Demo dùng hai kết nối trong **một tiến trình Node.js**, một tệp database tạm và cấu hình `busyTimeout = 0`; nó không truy cập `backend/database.sqlite` hay sửa logic nghiệp vụ EShop.
 
@@ -952,7 +983,7 @@ Hai job trên thuộc cùng [run `39741620266`](https://github.com/SoftwareTesti
 
 **Ý nghĩa đối với test harness.** Thực nghiệm chứng minh việc điều phối thứ tự ghi hoặc cô lập database có thể tránh tranh chấp trong tình huống đã tạo. Nó **không chứng minh** full test suite EShop từng gặp lỗi này do nhiều Jest worker, cũng không chứng minh riêng cờ `--runInBand` giải quyết mọi tranh chấp SQLite. Full suite hiện chạy Jest tuần tự bằng `--runInBand`; khi `NODE_ENV=test`, [`backend/database.js`](../backend/database.js) chọn SQLite `:memory:` thay cho tệp development. Ngược lại, bộ 23 unit test coupon trong CI demo không mở database. Vì vậy, kết quả SQLite cần được trình bày là **demo riêng về cơ chế khóa tài nguyên**, không phải failure của workflow coupon hiện hành.
 
-### 13.3 Flaky test do độ trễ bất đồng bộ
+### 13.4 Flaky test do độ trễ bất đồng bộ
 
 **Vấn đề cần minh họa.** Một test có thể kiểm tra trạng thái quá sớm nếu dùng `sleep` trong một khoảng cố định để *đoán* rằng tác vụ bất đồng bộ đã hoàn tất. [`backend/demos/flaky-delay.demo.js`](../backend/demos/flaky-delay.demo.js) tạo một tác vụ cập nhật `ready` sau **20 ms** (`fast`) hoặc **200 ms** (`slow`). Test thứ nhất đợi cố định **100 ms** rồi assert `ready === true`; test đối chứng `await job.completed` trước khi assert. Hai test dùng cùng điều kiện kiểm tra, chỉ khác cách chờ.
 
@@ -966,3 +997,13 @@ Có thể chạy riêng demo bằng `FLAKY_PROFILE=fast npm --prefix backend run
 **Đo đạc và giới hạn kết luận.** Nhóm chạy [10 cặp thực nghiệm trên GitHub Actions](../Materials/Empirical_Metrics/ghuy-20261022-110838/summary.json): mỗi cặp gồm một lần chạy test dùng `sleep` và một lần chạy test dùng `await`, tổng cộng **20 lần gọi test hợp lệ**. Lịch độ trễ được ấn định trước: 5 cặp `slow`, 5 cặp `fast`; hai cách chờ trong mỗi cặp dùng cùng profile. Test `sleep` thất bại **5/10** lần, còn test `await` thất bại **0/10** lần. Đây là **tỷ lệ thất bại trong mẫu độ trễ mô phỏng có kiểm soát**, không phải flake rate tự nhiên của API EShop; 0/10 lần lỗi quan sát được cũng không bảo đảm test sẽ luôn đạt trong mọi môi trường. [Protocol thực nghiệm](../Materials/Empirical_Metrics/ghuy_protocol.md) và bộ artifact theo từng run cho phép đối chiếu cách chọn mẫu, log và kết quả.
 
 **Bài học thiết kế.** Test harness đáng tin cậy phải đồng bộ theo tín hiệu hoàn thành hoặc điều kiện có thể kiểm tra, đồng thời dọn tác vụ còn chạy sau khi assertion thất bại. Việc chỉ tăng thời gian `sleep` có thể làm giảm xác suất lỗi trong một môi trường, nhưng vẫn giữ nguyên giả định về thời gian hoàn tất và làm test chạy chậm hơn.
+
+## 14. Video demo:
+
+- [Demo Github Actions](https://youtu.be/mwZViI_LDmA)
+- [Demo Jenkins](https://youtu.be/5PIglGvVNvo)
+- Demo SQLite File-Lock Concurrency Collision và Flaky Test:
+    - https://youtu.be/ymt0Yp79k_4
+    - https://youtu.be/NUmbLBHTLkQ 
+    - https://youtu.be/oOiHy8-LNXM
+    - https://youtu.be/gsVuJz0MqHw
